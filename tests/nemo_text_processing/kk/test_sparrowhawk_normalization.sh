@@ -31,6 +31,11 @@ testTNCardinal() {
   runtest $input
 }
 
+testTNOrdinal() {
+  input=$TEST_DIR/kk/data_text_normalization/test_cases_ordinal.txt
+  runtest $input
+}
+
 # Remove all command-line arguments
 shift $#
 

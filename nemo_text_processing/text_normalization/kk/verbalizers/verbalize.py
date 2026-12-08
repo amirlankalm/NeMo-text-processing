@@ -14,6 +14,7 @@
 
 from nemo_text_processing.text_normalization.en.graph_utils import GraphFst
 from nemo_text_processing.text_normalization.kk.verbalizers.cardinal import CardinalFst
+from nemo_text_processing.text_normalization.kk.verbalizers.ordinal import OrdinalFst
 
 
 class VerbalizeFst(GraphFst):
@@ -30,4 +31,5 @@ class VerbalizeFst(GraphFst):
     def __init__(self, deterministic: bool = True):
         super().__init__(name="verbalize", kind="verbalize", deterministic=deterministic)
         cardinal_graph = CardinalFst(deterministic=deterministic).fst
-        self.fst = cardinal_graph.optimize()
+        ordinal_graph = OrdinalFst(deterministic=deterministic).fst
+        self.fst = (cardinal_graph | ordinal_graph).optimize()

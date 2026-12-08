@@ -30,6 +30,7 @@ from nemo_text_processing.text_normalization.en.graph_utils import (
 from nemo_text_processing.text_normalization.en.taggers.punctuation import PunctuationFst
 from nemo_text_processing.text_normalization.en.taggers.word import WordFst
 from nemo_text_processing.text_normalization.kk.taggers.cardinal import CardinalFst
+from nemo_text_processing.text_normalization.kk.taggers.ordinal import OrdinalFst
 from nemo_text_processing.utils.logging import logger
 
 
@@ -67,7 +68,10 @@ class ClassifyFst(GraphFst):
             logger.info(f"ClassifyFst.fst was restored from {far_file}.")
         else:
             logger.info("Creating ClassifyFst grammars.")
-            cardinal_graph = CardinalFst(deterministic=deterministic).fst
+            cardinal = CardinalFst(deterministic=deterministic)
+            cardinal_graph = cardinal.fst
+            ordinal = OrdinalFst(cardinal=cardinal, deterministic=deterministic)
+            ordinal_graph = ordinal.fst
             punctuation = PunctuationFst(deterministic=deterministic)
             punct_graph = punctuation.fst
             word_graph = WordFst(punctuation=punctuation, deterministic=deterministic).fst
@@ -88,6 +92,7 @@ class ClassifyFst(GraphFst):
 
             classify = (
                 pynutil.add_weight(cardinal_graph, 1.1)
+                | pynutil.add_weight(ordinal_graph, 1.1)
                 | pynutil.add_weight(digit_run_graph, 50)
                 | pynutil.add_weight(word_graph, 100)
                 | pynutil.add_weight(any_chunk_graph, 1000)
@@ -95,6 +100,9 @@ class ClassifyFst(GraphFst):
 
             punct = pynutil.insert("tokens { ") + pynutil.add_weight(punct_graph, weight=1.1) + pynutil.insert(" }")
             token = pynutil.insert("tokens { ") + classify + pynutil.insert(" }")
+            # An ordinal written with a hyphen before a noun is two tokens, e.g. "5-сынып" -> "бесінші сынып".
+            ordinal_with_noun = pynutil.insert("tokens { ") + ordinal.with_noun + pynutil.insert(" }")
+            token |= pynutil.add_weight(ordinal_with_noun, 1.1)
             token_plus_punct = (
                 pynini.closure(punct + pynutil.insert(" ")) + token + pynini.closure(pynutil.insert(" ") + punct)
             )
